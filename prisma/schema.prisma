@@ -1,0 +1,470 @@
+// ==========================================
+// SCHEMA PRISMA PROFESSIONNEL - SUPERMARCHE
+// ==========================================
+
+generator client {
+  provider = "prisma-client-js"
+  engineType = "binary"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ==========================================
+// UTILISATEURS
+// ==========================================
+
+model User {
+  id            String       @id @default(cuid())
+  email         String       @unique
+  password      String
+  name          String
+  phone         String?
+  avatar        String?
+  role          Role         @default(USER)
+  status        UserStatus   @default(ACTIVE)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  lastLogin     DateTime?
+
+  // Relations
+  addresses     Address[]
+  orders        Order[]
+  reviews       Review[]
+  notifications Notification[]
+  wallet        Wallet?
+}
+
+enum Role {
+  USER
+  ADMIN
+  MANAGER
+  DELIVERY
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  DELETED
+}
+
+// ==========================================
+// AUTHENTIFICATION & SECURITE
+// ==========================================
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model PasswordReset {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+// ==========================================
+// ADRESSES
+// ==========================================
+
+model Address {
+  id        String      @id @default(cuid())
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  type      AddressType
+  label     String?
+  firstName String
+  lastName  String
+  street    String
+  city      String
+  zipCode   String
+  country   String
+  phone     String?
+  isDefault Boolean     @default(false)
+
+  orders    Order[]
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+}
+
+enum AddressType {
+  SHIPPING
+  BILLING
+}
+
+// ==========================================
+// PRODUITS & INVENTAIRE
+// ==========================================
+
+model Product {
+  id               String     @id @default(cuid())
+  sku              String     @unique
+  name             String
+  description      String?
+  longDescription  String?
+  price            Float
+  discountPrice    Float?
+  category         Category   @relation(fields: [categoryId], references: [id])
+  categoryId       String
+
+  // Details supermarche
+  brand            String?
+  manufacturer     String?
+  unit             String?     // kg, piece, litre, etc.
+
+  // Stock
+  stock            Int
+  minStock         Int        @default(10)
+  maxStock         Int        @default(500)
+
+  // Images
+  image            String?
+
+  // SEO
+  slug             String     @unique
+  metaDescription  String?
+
+  // Dates
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  // Relations
+  orderItems       OrderItem[]
+  cartItems        CartItem[]
+  reviews          Review[]
+  supplier         Supplier?  @relation(fields: [supplierId], references: [id])
+  supplierId       String?
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  slug        String    @unique
+  description String?
+  icon        String?
+  products    Product[]
+}
+
+// ==========================================
+// FOURNISSEURS
+// ==========================================
+
+model Supplier {
+  id            String     @id @default(cuid())
+  name          String
+  email         String     @unique
+  phone         String
+  address       String
+  city          String
+  zipCode       String
+  country       String
+
+  paymentTerms  Int?
+  minOrderValue Float?
+
+  products      Product[]
+  purchases     Purchase[]
+
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+}
+
+// ==========================================
+// ACHATS FOURNISSEURS
+// ==========================================
+
+model Purchase {
+  id           String         @id @default(cuid())
+  supplier     Supplier       @relation(fields: [supplierId], references: [id])
+  supplierId   String
+
+  items        PurchaseItem[]
+  total        Float
+  status       PurchaseStatus @default(PENDING)
+
+  orderDate    DateTime       @default(now())
+  deliveryDate DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+}
+
+model PurchaseItem {
+  id         String   @id @default(cuid())
+  purchase   Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  purchaseId String
+
+  productSku String
+  quantity   Int
+  unitPrice  Float
+  total      Float
+}
+
+enum PurchaseStatus {
+  PENDING
+  CONFIRMED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+// ==========================================
+// COMMANDES CLIENT
+// ==========================================
+
+model Order {
+  id            String        @id @default(cuid())
+  orderNumber   String        @unique @default(cuid())
+
+  user          User          @relation(fields: [userId], references: [id])
+  userId        String
+
+  items         OrderItem[]
+  subtotal      Float
+  shippingFee   Float         @default(0)
+  tax           Float         @default(0)
+  discount      Float         @default(0)
+  total         Float
+
+  status        OrderStatus   @default(PENDING)
+  paymentStatus PaymentStatus @default(PENDING)
+
+  address       Address       @relation(fields: [addressId], references: [id])
+  addressId     String
+
+  shippingInfo  ShippingInfo?
+
+  notes         String?
+  cancelReason  String?
+
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([userId])
+  @@index([status])
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId   String
+
+  product   Product @relation(fields: [productId], references: [id])
+  productId String
+
+  quantity  Int
+  price     Float
+  discount  Float   @default(0)
+  total     Float
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  READY
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  RETURNED
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+// ==========================================
+// LIVRAISON
+// ==========================================
+
+model ShippingInfo {
+  id                String         @id @default(cuid())
+  order             Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId           String         @unique
+
+  carrier           String?
+  trackingNumber    String?
+  estimatedDelivery DateTime?
+  actualDelivery    DateTime?
+
+  status            ShippingStatus @default(PENDING)
+}
+
+enum ShippingStatus {
+  PENDING
+  PICKED_UP
+  IN_TRANSIT
+  OUT_FOR_DELIVERY
+  DELIVERED
+  FAILED
+}
+
+// ==========================================
+// PANIER
+// ==========================================
+
+model Cart {
+  id        String     @id @default(cuid())
+  userId    String     @unique
+
+  items     CartItem[]
+  total     Float      @default(0)
+
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model CartItem {
+  id        String   @id @default(cuid())
+  cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  cartId    String
+
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productId String
+
+  quantity  Int
+  addedAt   DateTime @default(now())
+}
+
+// ==========================================
+// AVIS & NOTES
+// ==========================================
+
+model Review {
+  id        String   @id @default(cuid())
+
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productId String
+
+  rating    Int
+  title     String
+  comment   String?
+
+  verified  Boolean  @default(false)
+  helpful   Int      @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ==========================================
+// PORTEFEUILLE & PAIEMENTS
+// ==========================================
+
+model Wallet {
+  id           String              @id @default(cuid())
+  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId       String              @unique
+
+  balance      Float               @default(0)
+  transactions WalletTransaction[]
+
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+}
+
+model WalletTransaction {
+  id          String          @id @default(cuid())
+  wallet      Wallet          @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  walletId    String
+
+  amount      Float
+  type        TransactionType
+  description String?
+
+  createdAt   DateTime        @default(now())
+}
+
+enum TransactionType {
+  CREDIT
+  DEBIT
+  REFUND
+}
+
+// ==========================================
+// NOTIFICATIONS
+// ==========================================
+
+model Notification {
+  id        String           @id @default(cuid())
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+
+  type      NotificationType
+  title     String
+  message   String
+  link      String?
+
+  read      Boolean          @default(false)
+  readAt    DateTime?
+
+  createdAt DateTime         @default(now())
+}
+
+enum NotificationType {
+  ORDER_CONFIRMED
+  ORDER_SHIPPED
+  ORDER_DELIVERED
+  PRESCRIPTION_VERIFIED
+  PRESCRIPTION_REJECTED
+  PRODUCT_AVAILABLE
+  REVIEW_RESPONSE
+}
+
+// ==========================================
+// COUPONS & PROMOTIONS
+// ==========================================
+
+model Coupon {
+  id            String     @id @default(cuid())
+  code          String     @unique
+
+  type          CouponType
+  value         Float
+  maxUses       Int?
+  uses          Int        @default(0)
+
+  minOrderValue Float?
+  maxDiscount   Float?
+
+  validFrom     DateTime
+  validUntil    DateTime
+
+  isActive      Boolean    @default(true)
+
+  createdAt     DateTime   @default(now())
+}
+
+enum CouponType {
+  PERCENTAGE
+  FIXED_AMOUNT
+}
+
+// ==========================================
+// LOGS & AUDIT
+// ==========================================
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  action    String
+  entity    String
+  entityId  String
+  userId    String?
+  oldValue  String?
+  newValue  String?
+  ipAddress String?
+  createdAt DateTime @default(now())
+}

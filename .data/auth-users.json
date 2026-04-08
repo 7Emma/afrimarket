@@ -1,0 +1,34 @@
+[
+  {
+    "id": "6c421d8f-2b9e-4b38-b31a-7c4043231174",
+    "name": "Emmanuel Mahoukpégo AGBOTOEDO",
+    "email": "manutechwork777@gmail.com",
+    "password": "$2b$10$4SElJaBqAEcFeOx4KEPcAezxKQCzFO2N//Swc3txiU00M3dMQzXlS",
+    "role": "USER",
+    "status": "ACTIVE",
+    "createdAt": "2026-03-06T19:24:58.166Z",
+    "updatedAt": "2026-03-06T19:24:58.166Z"
+  },
+  {
+    "id": "541283e4-8dbb-4a63-aaf0-d25b5fc3ecd4",
+    "name": "Emmanuel Mahoukpégo AGBOTOEDO",
+    "email": "mahoukpegoemmanuel@gmail.com",
+    "password": "$2b$10$Fw4wGHjyxG3aIqNhh95sMO68P0yKEtsEl8Z.9bwYThNKeEQ2lZ.jG",
+    "role": "USER",
+    "status": "ACTIVE",
+    "createdAt": "2026-03-06T20:39:44.179Z",
+    "updatedAt": "2026-03-07T00:20:57.719Z",
+    "lastLogin": "2026-03-07T00:20:57.715Z"
+  },
+  {
+    "id": "5e4d43b3-ef81-4ad1-a3b9-06480f06dcaf",
+    "name": "Emmanuel Mahoukpégo AGBOTOEDO",
+    "email": "manutechwork@gmail.com",
+    "password": "$2b$10$aJMHXwBB0jWtnP/51ieRnereSpJSkoJIVHJS02wgk.FFLxOkefo12",
+    "role": "USER",
+    "status": "ACTIVE",
+    "createdAt": "2026-03-07T00:25:44.215Z",
+    "updatedAt": "2026-03-07T00:26:29.868Z",
+    "lastLogin": "2026-03-07T00:26:29.858Z"
+  }
+]
